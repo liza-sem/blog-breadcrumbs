@@ -1,5 +1,5 @@
-// Breadcrumb Script
 document.addEventListener("DOMContentLoaded", function () {
+
   async function fetchPageTitle(url) {
     try {
       const response = await fetch(url);
@@ -16,20 +16,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const entryContainer = document.querySelector(".blog-item-wrapper article.entry");
     if (!entryContainer) return;
 
-    // Remove existing breadcrumbs if they exist
-    const existingBreadcrumbs = document.getElementById("breadcrumbs");
-    if (existingBreadcrumbs) existingBreadcrumbs.remove();
+    // Remove existing breadcrumbs
+    document.getElementById("breadcrumbs")?.remove();
 
-    // Create container
     const breadcrumbsContainer = document.createElement("div");
     breadcrumbsContainer.id = "breadcrumbs";
 
-    // Hide on mobile if configured
+    // Mobile visibility
     if (!breadcrumbSettings.showOnMobile) {
-      breadcrumbsContainer.style.display = "none";
-      if (window.innerWidth > 768) {
-        breadcrumbsContainer.style.display = "block";
-      }
+      breadcrumbsContainer.style.display = window.innerWidth > 768 ? "block" : "none";
     }
 
     const pathArray = window.location.pathname.split('/').filter(Boolean);
@@ -43,34 +38,55 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!parentLabel) {
         parentLabel = await fetchPageTitle(`/${parentFolder}`);
         if (!parentLabel) {
-          parentLabel = parentFolder.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          parentLabel = parentFolder
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, l => l.toUpperCase());
         }
       }
 
       breadcrumbHTML += `<a href="/${parentFolder}">${parentLabel}</a>${breadcrumbSettings.delimiter}`;
     }
 
-    // Category (optional)
+    // Category
     if (breadcrumbSettings.showCategories) {
       const categoryElement = document.querySelector(".blog-item-category");
       if (categoryElement) {
         const category = categoryElement.textContent.trim();
         const categorySlug = category.toLowerCase().replace(/\s+/g, '-');
-        if (pathArray.length > 0) {
-          const parentFolder = pathArray[0];
-          breadcrumbHTML += `<a href="/${parentFolder}/category/${categorySlug}">${category}</a>${breadcrumbSettings.delimiter}`;
-        }
+        breadcrumbHTML += `<a href="/${pathArray[0]}/category/${categorySlug}">${category}</a>${breadcrumbSettings.delimiter}`;
       }
     }
 
-    // Post title
-    const postTitle = document.querySelector("h1")?.textContent.trim();
-    if (postTitle) {
-      breadcrumbHTML += `<span>${postTitle}</span>`;
+    // Post title (NEW toggle)
+    if (breadcrumbSettings.showPostTitle) {
+      const postTitle = document.querySelector("h1")?.textContent.trim();
+      if (postTitle) {
+        breadcrumbHTML += `<span>${postTitle}</span>`;
+      }
+    } else {
+      // Remove trailing delimiter if title is hidden
+      breadcrumbHTML = breadcrumbHTML.replace(
+        new RegExp(`${breadcrumbSettings.delimiter}$`),
+        ''
+      );
     }
 
-    // Insert into page
     breadcrumbsContainer.innerHTML = breadcrumbHTML;
+
+    /* INSERTION LOGIC (NEW) */
+    if (breadcrumbSettings.insert?.selector) {
+      const target = document.querySelector(breadcrumbSettings.insert.selector);
+      if (target) {
+        if (breadcrumbSettings.insert.position === 'after') {
+          target.after(breadcrumbsContainer);
+        } else {
+          target.before(breadcrumbsContainer);
+        }
+        return;
+      }
+    }
+
+    // Default behavior (unchanged)
     entryContainer.insertBefore(breadcrumbsContainer, entryContainer.firstChild);
   }
 
